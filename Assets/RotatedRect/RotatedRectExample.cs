@@ -6,11 +6,25 @@ namespace RotatedRect.Example
 {
     public class RotatedRectExample : MonoBehaviour
     {
-        public RotatedRect rotatedRect = new RotatedRect(
-            worldCenter: new Vector2(0f, 0f),
-            size: new Vector2(2f, 1f),
-            worldRotationZ: 30f
-        );
+        public RotatedRect rotatedRect = new()
+        {
+            Size = new Vector2(2f, 1f),
+            RotationZ = 10f
+        };
+        
+        
+        public RotatedRect localRotatedRect = new()
+        {
+            Size = new Vector2(0.5f, 0.3f),
+            RotationZ = 10f
+        };
+        
+        public RotatedRect worldToLocalRotatedRect = new()
+        {
+            Size = new Vector2(0.5f, 0.3f),
+            RotationZ = 10f
+        };
+        
         
         public List<Vector2> normalizedPoints = new()
         {
@@ -31,25 +45,76 @@ namespace RotatedRect.Example
         
         private void OnDrawGizmos()
         {
-            DrawGizmosRotatedRect();
+            DrawGizmosRotatedRect(rotatedRect, Color.white);
+            DrawGizmosLocalRotatedRect();
+            DrawGizmosWorldToLocalRotatedRect();
             DrawGizmosNormalizedPoints();
             DrawGizmosLocalPoints();
             DrawGizmosWorldPoints();
         }
 
-
-        private void DrawGizmosRotatedRect()
+        private void DrawGizmosLocalRotatedRect()
         {
-            rotatedRect.DrawGizmos();
-
-            var leftBottomNormalized = Vector2.zero;
-            var leftBottom = rotatedRect.NormalizedToWorld(leftBottomNormalized);
-            Handles.Label(leftBottom, $"{leftBottomNormalized}\nWorld{leftBottom}");
-            
-            var rightTopNormalized = Vector2.one;;
-            var rightTop = rotatedRect.NormalizedToWorld(rightTopNormalized);
-            Handles.Label(rightTop, $"{rightTopNormalized}\nWorld{rightTop}");
+            DrawGizmosRotatedRect(
+                rotatedRect.LocalToWorld(localRotatedRect),
+                Color.darkGreen,
+                drawCenter: true);
         }
+
+        private void DrawGizmosWorldToLocalRotatedRect()
+        {
+            var color = Color.steelBlue;
+            Gizmos.color = color;
+            var style = new GUIStyle
+            {
+                normal =
+                {
+                    textColor = color
+                }
+            };
+
+            worldToLocalRotatedRect.DrawGizmos();
+            
+            var local = rotatedRect.WorldToLocal(worldToLocalRotatedRect);
+
+            var min = worldToLocalRotatedRect.Min;
+            Handles.Label(min, $"{Vector2.zero}\nLocal{local.Min}", style);
+            
+            var max = worldToLocalRotatedRect.Max;
+            Handles.Label(max, $"{Vector2.one}\nLocal{local.Max}", style);
+            
+            var center = worldToLocalRotatedRect.Center;
+            Handles.Label(center, $"Local{local.Center}\nLocalSize{local.Size}\nLocalRotationZ({local.RotationZ})", style);
+        }
+
+        
+
+        private static void DrawGizmosRotatedRect(in RotatedRect target, in Color color, bool drawCenter = false)
+        {
+            Gizmos.color = color;
+            var style = new GUIStyle
+            {
+                normal =
+                {
+                    textColor = color
+                }
+            };
+
+            target.DrawGizmos();
+            
+            var min = target.Min;
+            Handles.Label(min, $"{Vector2.zero}\nWorld{min}", style);
+            
+            var max = target.Max;
+            Handles.Label(max, $"{Vector2.one}\nWorld{max}", style);
+
+            if (drawCenter)
+            {
+                var center = target.Center;
+                Handles.Label(center, $"World{center}\nSize{target.Size}\nRotationZ({target.RotationZ})", style);
+            }
+        }
+
         
         private void DrawGizmosNormalizedPoints()
         {

@@ -5,27 +5,42 @@ namespace RotatedRect
 {
     /// <summary>
     /// Rect with rotation around the Z axis.
-    /// - Rotation is centered at the center.
+    /// - Rotation is centered at the min.
     /// - Local space normalized coordinates range from (0, 0) to (1, 1).
     /// </summary>
     [Serializable]
     public struct RotatedRect
     {
-        [SerializeField] private Vector2 center;
+        [SerializeField] private Vector2 min;
         [SerializeField] private Vector2 size;
         [SerializeField] private float rotationZ;
 
-
-        public Vector2 Center
+        public Vector2 Min
         {
-            readonly get => center;
-            set => center = value;
+            readonly get => min;
+            set => min = value;
+        }
+
+        public Vector2 Max
+        {
+            readonly get => NormalizedToWorld(Vector2.one);
+            set
+            {
+                var localMax = WorldToLocal(value);
+                size = localMax;
+            }
         }
 
         public Vector2 Size
         {
             readonly get => size;
             set => size = value;
+        }
+        
+        public Vector2 Center 
+        {
+            readonly get => NormalizedToWorld(Vector2.one * 0.5f);
+            set => min += value - Center;
         }
 
         public float RotationZ
@@ -38,27 +53,28 @@ namespace RotatedRect
             Mathf.Approximately(size.x, 0f) ? 0f : 1f / size.x,
             Mathf.Approximately(size.y, 0f) ? 0f : 1f / size.y
         );
-
+        
 
         public readonly Matrix4x4 NormalizedToWorldMatrix => Matrix4x4.TRS(
-            center,
+            Min,
             Quaternion.Euler(0f, 0f, rotationZ),
             ToVector3(size, 1f)
-        ) * Matrix4x4.Translate(-Vector2.one * 0.5f);
-
+        );
 
         public readonly Matrix4x4 WorldToNormalizedMatrix =>
-            Matrix4x4.Translate(Vector2.one * 0.5f)
-            * Matrix4x4.Scale(ToVector3(InverseSize, 1f))
+            Matrix4x4.Scale(ToVector3(InverseSize, 1f))
             * Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, -rotationZ))
-            * Matrix4x4.Translate(-center);
+            * Matrix4x4.Translate(-Min);
+        
+        public readonly Matrix4x4 LocalToWorldMatrix => Matrix4x4.TRS(
+            Min,
+            Quaternion.Euler(0f, 0f, rotationZ),
+            ToVector3(Sign(size), 1f)
+        );
 
-
-        public readonly Matrix4x4 LocalToWorldMatrix =>
-            NormalizedToWorldMatrix
-            * Matrix4x4.Scale(ToVector3(Abs(InverseSize), 1f));
-
-        public readonly Matrix4x4 WorldToLocalMatrix => Matrix4x4.Scale(ToVector3(Abs(size), 1f)) * WorldToNormalizedMatrix;
+        public readonly Matrix4x4 WorldToLocalMatrix => Matrix4x4.Scale(ToVector3(Sign(size), 1f))
+                                                        * Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, -rotationZ))
+                                                        * Matrix4x4.Translate(-Min);
 
         
         public readonly Rect WorldBoundingRect
@@ -96,21 +112,54 @@ namespace RotatedRect
                 return new Bounds(worldRect.center, worldRect.size);
             }
         }
-
         
-        public RotatedRect(Vector2 worldCenter, Vector2 size, float worldRotationZ)
+        
+        public RotatedRect(Vector2 min, Vector2 size, float rotationZ)
         {
-            center = worldCenter;
+            this.min = min;
             this.size = size;
-            rotationZ = worldRotationZ;
+            this.rotationZ = rotationZ;
         }
-        
+
         
         public readonly Vector2 WorldToLocal(Vector2 worldPosition) => WorldToLocalMatrix.MultiplyPoint3x4(worldPosition);
         public readonly Vector2 WorldToNormalized(Vector2 worldPosition) => WorldToNormalizedMatrix.MultiplyPoint3x4(worldPosition);
         
         public readonly Vector2 LocalToWorld(Vector2 localPosition) => LocalToWorldMatrix.MultiplyPoint3x4(localPosition);
         public readonly Vector2 NormalizedToWorld(Vector2 normalizedPosition) => NormalizedToWorldMatrix.MultiplyPoint3x4(normalizedPosition);
+
+
+        public readonly RotatedRect LocalToWorld(in RotatedRect localRotatedRect)
+        {
+            var localRotationZ = (Size.x < 0f ? -1f : 1f) * localRotatedRect.RotationZ;
+            
+            var localToWorldMatrix = LocalToWorldMatrix;
+            var worldMin = localToWorldMatrix.MultiplyPoint3x4(localRotatedRect.Min);
+            var worldMax = localToWorldMatrix.MultiplyPoint3x4(localRotatedRect.Max);
+            var worldRotationZ = rotationZ + localRotationZ;
+
+            return new RotatedRect(worldMin, localRotatedRect.size, worldRotationZ)
+            {
+                Max = worldMax
+            };
+        }
+        
+        public readonly RotatedRect WorldToLocal(in RotatedRect worldRotatedRect)
+        {
+            var localRotationZ = (Size.x < 0f
+                                     ? 180f - worldRotatedRect.RotationZ
+                                     : worldRotatedRect.RotationZ)
+                                 * (Size.y < 0f ? -1f : 1f);
+            
+            var localCenter = WorldToLocal(worldRotatedRect.Center);
+            var localRotationZResult = localRotationZ - rotationZ;
+            return new RotatedRect
+            {
+                Center = localCenter,
+                Size = worldRotatedRect.size,
+                RotationZ = localRotationZResult
+            };
+        }
         
 
         public readonly bool Contains(Vector2 worldPosition)
@@ -120,6 +169,8 @@ namespace RotatedRect
         }
         
         private static Vector2 Abs(in Vector2 v) => new(Mathf.Abs(v.x), Mathf.Abs(v.y));
+        private static Vector2 Sign(in Vector2 v) => new(Mathf.Sign(v.x), Mathf.Sign(v.y));
         private static Vector3 ToVector3(in Vector2 v, float z) => new(v.x, v.y, z);
+        
     }
 }
