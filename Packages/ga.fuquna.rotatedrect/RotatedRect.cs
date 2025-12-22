@@ -127,6 +127,13 @@ namespace RotatedRect
             this.rotationZ = rotationZ;
         }
 
+        public RotatedRect(in RotatedRect rotatedRect)
+        {
+            min = rotatedRect.min;
+            size = rotatedRect.size;
+            rotationZ = rotatedRect.rotationZ;
+        }
+
         
         public readonly Vector2 WorldToLocal(Vector2 worldPosition) => WorldToLocalMatrix.MultiplyPoint3x4(worldPosition);
         public readonly Vector2 WorldToNormalized(Vector2 worldPosition) => WorldToNormalizedMatrix.MultiplyPoint3x4(worldPosition);
