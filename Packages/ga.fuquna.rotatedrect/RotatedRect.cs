@@ -191,6 +191,10 @@ namespace RotatedRectLibrary
             return localPosition.x is >= 0 and <= 1 && localPosition.y is >= 0 and <= 1;
         }
         
+        
+        public static implicit operator RotatedRect(Rect rect) => new(rect.position, rect.size, 0f);
+        
+        
         private static Vector2 Abs(in Vector2 v) => new(Mathf.Abs(v.x), Mathf.Abs(v.y));
         private static Vector2 Sign(in Vector2 v) => new(Mathf.Sign(v.x), Mathf.Sign(v.y));
         private static Vector3 ToVector3(in Vector2 v, float z) => new(v.x, v.y, z);
