@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
-namespace RotatedRect.Example
+namespace RotatedRectLibrary.Example
 {
     public class RotatedRectExample : MonoBehaviour
     {

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace RotatedRect
+namespace RotatedRectLibrary
 {
     /// <summary>
     /// Rect with rotation around the Z axis.

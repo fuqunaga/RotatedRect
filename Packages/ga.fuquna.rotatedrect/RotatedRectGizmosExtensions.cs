@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-namespace RotatedRect
+namespace RotatedRectLibrary
 {
     public static class RotatedRectGizmosExtensions
     {
