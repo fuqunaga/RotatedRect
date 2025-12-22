@@ -131,34 +131,44 @@ namespace RotatedRect
 
         public readonly RotatedRect LocalToWorld(in RotatedRect localRotatedRect)
         {
-            var localRotationZ = (Size.x < 0f ? -1f : 1f) * localRotatedRect.RotationZ;
-            
-            var localToWorldMatrix = LocalToWorldMatrix;
-            var worldMin = localToWorldMatrix.MultiplyPoint3x4(localRotatedRect.Min);
-            var worldMax = localToWorldMatrix.MultiplyPoint3x4(localRotatedRect.Max);
-            var worldRotationZ = rotationZ + localRotationZ;
-
-            return new RotatedRect(worldMin, localRotatedRect.size, worldRotationZ)
+            var localRotationZ = localRotatedRect.RotationZ;
+            var worldSize = localRotatedRect.Size;
+            if (Size.x < 0f)
             {
-                Max = worldMax
-            };
+                localRotationZ =  -localRotationZ;
+                worldSize.x = -worldSize.x;
+            }
+            if (Size.y < 0f)
+            {
+                localRotationZ = -localRotationZ;
+                worldSize.y = -worldSize.y;
+            }
+            
+            var worldMin = LocalToWorldMatrix.MultiplyPoint3x4(localRotatedRect.Min);
+            var worldRotationZ = localRotationZ + rotationZ;
+
+            return new RotatedRect(worldMin, worldSize, worldRotationZ);
         }
         
         public readonly RotatedRect WorldToLocal(in RotatedRect worldRotatedRect)
         {
-            var localRotationZ = (Size.x < 0f
-                                     ? 180f - worldRotatedRect.RotationZ
-                                     : worldRotatedRect.RotationZ)
-                                 * (Size.y < 0f ? -1f : 1f);
-            
-            var localCenter = WorldToLocal(worldRotatedRect.Center);
-            var localRotationZResult = localRotationZ - rotationZ;
-            return new RotatedRect
+            var worldRotationZ = worldRotatedRect.RotationZ;
+            var localSize = worldRotatedRect.Size;
+            if (Size.x < 0f)
             {
-                Center = localCenter,
-                Size = worldRotatedRect.size,
-                RotationZ = localRotationZResult
-            };
+                worldRotationZ =  -worldRotationZ;
+                localSize.x = -localSize.x;
+            }
+            if (Size.y < 0f)
+            {
+                worldRotationZ = -worldRotationZ;
+                localSize.y = -localSize.y;
+            }
+            
+            var localMin = WorldToLocalMatrix.MultiplyPoint3x4(worldRotatedRect.Min);
+            var localRotationZ = worldRotationZ - rotationZ;
+
+            return new RotatedRect(localMin, localSize, localRotationZ);
         }
         
 
