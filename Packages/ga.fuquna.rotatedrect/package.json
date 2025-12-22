@@ -2,7 +2,7 @@
   "name": "ga.fuquna.rotatedrect",
   "version": "0.1.0",
   "displayName": "RotatedRect",
-  "description": "Rect structure with rotation support for Unity.",
+  "description": "A rectangle structure for Unity that supports rotation and geometric operations.",
   "unity": "6000.2",
   "keywords": [
     "unity",
