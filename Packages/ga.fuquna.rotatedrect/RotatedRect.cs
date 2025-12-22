@@ -31,10 +31,10 @@ namespace RotatedRect
             }
         }
 
-        public Vector2 Size
+        public Vector2 Position
         {
-            readonly get => size;
-            set => size = value;
+            readonly get => Min;
+            set => Min = value;
         }
         
         public Vector2 Center 
@@ -43,6 +43,12 @@ namespace RotatedRect
             set => min += value - Center;
         }
 
+        public Vector2 Size
+        {
+            readonly get => size;
+            set => size = value;
+        }
+        
         public float RotationZ
         {
             readonly get => rotationZ;
@@ -114,9 +120,9 @@ namespace RotatedRect
         }
         
         
-        public RotatedRect(Vector2 min, Vector2 size, float rotationZ)
+        public RotatedRect(Vector2 position, Vector2 size, float rotationZ)
         {
-            this.min = min;
+            min = position;
             this.size = size;
             this.rotationZ = rotationZ;
         }
